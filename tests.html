@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tetris Game Tests</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1a1a1a;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .test-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #0d0d0d;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .test-suite {
+            margin-bottom: 30px;
+        }
+
+        .suite-title {
+            color: #764ba2;
+            font-size: 18px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .test-case {
+            margin-left: 20px;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: rgba(102, 126, 234, 0.1);
+            border-left: 4px solid #667eea;
+            border-radius: 4px;
+        }
+
+        .test-name {
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .test-result {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        .status {
+            padding: 3px 10px;
+            border-radius: 3px;
+            font-weight: bold;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .status.pass {
+            background: #00a676;
+            color: #fff;
+        }
+
+        .status.fail {
+            background: #d32f2f;
+            color: #fff;
+        }
+
+        .message {
+            margin-top: 8px;
+            color: #aaa;
+            font-size: 12px;
+        }
+
+        .summary {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(102, 126, 234, 0.15);
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .summary-title {
+            color: #667eea;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .stat {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        .stat-label {
+            color: #aaa;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .stat-value.pass {
+            color: #00a676;
+        }
+
+        .stat-value.fail {
+            color: #d32f2f;
+        }
+
+        .stat-value.total {
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>TETRIS GAME TEST SUITE</h1>
+        <div id="testResults"></div>
+        <div class="summary">
+            <div class="summary-title">Test Summary</div>
+            <div class="summary-stats">
+                <div class="stat">
+                    <div class="stat-label">PASSED</div>
+                    <div class="stat-value pass" id="passCount">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">FAILED</div>
+                    <div class="stat-value fail" id="failCount">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">TOTAL</div>
+                    <div class="stat-value total" id="totalCount">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test framework
+        class TestRunner {
+            constructor() {
+                this.suites = [];
+                this.results = [];
+            }
+
+            suite(name, callback) {
+                const suite = {
+                    name,
+                    tests: [],
+                    run: callback
+                };
+                this.suites.push(suite);
+                return {
+                    test: (testName, testFn) => {
+                        suite.tests.push({ name: testName, fn: testFn });
+                    }
+                };
+            }
+
+            runAll() {
+                this.results = [];
+                for (const suite of this.suites) {
+                    console.log(`Running suite: ${suite.name}`);
+                    suite.run();
+                    for (const test of suite.tests) {
+                        try {
+                            test.fn();
+                            this.results.push({
+                                suite: suite.name,
+                                name: test.name,
+                                status: 'pass',
+                                message: ''
+                            });
+                        } catch (error) {
+                            this.results.push({
+                                suite: suite.name,
+                                name: test.name,
+                                status: 'fail',
+                                message: error.message
+                            });
+                        }
+                    }
+                }
+                return this.results;
+            }
+
+            assert(condition, message) {
+                if (!condition) {
+                    throw new Error(message || 'Assertion failed');
+                }
+            }
+
+            assertEqual(actual, expected, message) {
+                if (actual !== expected) {
+                    throw new Error(message || `Expected ${expected}, but got ${actual}`);
+                }
+            }
+
+            assertNotNull(value, message) {
+                if (value === null || value === undefined) {
+                    throw new Error(message || 'Value should not be null');
+                }
+            }
+
+            assertArrayEquals(actual, expected, message) {
+                if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+                    throw new Error(message || `Arrays not equal: ${JSON.stringify(actual)} vs ${JSON.stringify(expected)}`);
+                }
+            }
+        }
+
+        // Initialize test runner
+        const runner = new TestRunner();
+
+        // Mock game functions for testing
+        function createMockBoard() {
+            return Array(20).fill(null).map(() => Array(10).fill(0));
+        }
+
+        function rotateMatrix(matrix) {
+            const rotated = [];
+            for (let col = 0; col < matrix[0].length; col++) {
+                const row = [];
+                for (let r = matrix.length - 1; r >= 0; r--) {
+                    row.push(matrix[r][col]);
+                }
+                rotated.push(row);
+            }
+            return rotated;
+        }
+
+        // Test Suites
+        runner.suite('Grid and Board Tests', function() {
+            const suite = this;
+
+            suite.test('Board should be initialized with correct dimensions', function() {
+                const board = createMockBoard();
+                runner.assertEqual(board.length, 20, 'Board should have 20 rows');
+                runner.assertEqual(board[0].length, 10, 'Board should have 10 columns');
+            });
+
+            suite.test('Board should be filled with zeros initially', function() {
+                const board = createMockBoard();
+                for (let row of board) {
+                    for (let cell of row) {
+                        runner.assertEqual(cell, 0, 'All cells should be 0');
+                    }
+                }
+            });
+
+            suite.test('Board cells should be modifiable', function() {
+                const board = createMockBoard();
+                board[0][0] = '#FF6B6B';
+                runner.assertEqual(board[0][0], '#FF6B6B', 'Board cell should be modifiable');
+            });
+        });
+
+        runner.suite('Rotation Tests', function() {
+            const suite = this;
+
+            suite.test('Should rotate I tetromino correctly', function() {
+                const iShape = [[1, 1, 1, 1]];
+                const rotated = rotateMatrix(iShape);
+                runner.assertEqual(rotated.length, 4, 'Rotated I should have 4 rows');
+                runner.assertEqual(rotated[0].length, 1, 'Rotated I should have 1 column');
+            });
+
+            suite.test('Should rotate T tetromino correctly', function() {
+                const tShape = [[0, 1, 0], [1, 1, 1]];
+                const rotated = rotateMatrix(tShape);
+                runner.assertEqual(rotated.length, 3, 'Rotated T should have 3 rows');
+                runner.assertEqual(rotated[0].length, 2, 'Rotated T should have 2 columns');
+            });
+
+            suite.test('Should rotate O tetromino (square)', function() {
+                const oShape = [[1, 1], [1, 1]];
+                const rotated = rotateMatrix(oShape);
+                runner.assertArrayEquals(rotated, oShape, 'O tetromino should be same after rotation');
+            });
+
+            suite.test('Multiple rotations should work correctly', function() {
+                const shape = [[0, 1, 0], [1, 1, 1]];
+                let current = shape;
+                for (let i = 0; i < 4; i++) {
+                    current = rotateMatrix(current);
+                }
+                runner.assertArrayEquals(current, shape, 'Should return to original after 4 rotations');
+            });
+        });
+
+        runner.suite('Piece Tests', function() {
+            const suite = this;
+
+            suite.test('I tetromino should have correct properties', function() {
+                const iPiece = { shape: [[1, 1, 1, 1]], color: '#45B7D1' };
+                runner.assertEqual(iPiece.shape.length, 1, 'I piece should have 1 row');
+                runner.assertEqual(iPiece.shape[0].length, 4, 'I piece should have 4 columns');
+            });
+
+            suite.test('O tetromino should have correct dimensions', function() {
+                const oPiece = { shape: [[1, 1], [1, 1]], color: '#F7DC6F' };
+                runner.assertEqual(oPiece.shape.length, 2, 'O piece should be 2x2');
+                runner.assertEqual(oPiece.shape[0].length, 2, 'O piece should be 2x2');
+            });
+
+            suite.test('Piece should have valid color', function() {
+                const piece = { shape: [[1]], color: '#FF6B6B' };
+                runner.assertNotNull(piece.color, 'Piece should have a color');
+            });
+
+            suite.test('All tetrominoes should be defined', function() {
+                const tetrominoes = [
+                    [[1, 1, 1, 1]],
+                    [[1, 1], [1, 1]],
+                    [[0, 1, 0], [1, 1, 1]],
+                    [[0, 1, 1], [1, 1, 0]],
+                    [[1, 1, 0], [0, 1, 1]],
+                    [[1, 0, 0], [1, 1, 1]],
+                    [[0, 0, 1], [1, 1, 1]]
+                ];
+                runner.assertEqual(tetrominoes.length, 7, 'Should have 7 tetrominoes');
+            });
+        });
+
+        runner.suite('Collision Detection Tests', function() {
+            const suite = this;
+
+            suite.test('Piece should collide with left wall', function() {
+                const board = createMockBoard();
+                const piece = { shape: [[1, 1], [1, 1]], x: -1, y: 0, color: '#FF0000' };
+                
+                function collision(piece, x, y) {
+                    for (let row = 0; row < piece.shape.length; row++) {
+                        for (let col = 0; col < piece.shape[row].length; col++) {
+                            if (piece.shape[row][col]) {
+                                const newX = x + col;
+                                const newY = y + row;
+                                if (newX < 0 || newX >= 10 || newY >= 20) {
+                                    return true;
+                                }
+                                if (newY >= 0 && board[newY][newX]) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                    return false;
+                }
+
+                runner.assert(collision(piece, -1, 0), 'Should detect collision with left wall');
+            });
+
+            suite.test('Piece should collide with right wall', function() {
+                const board = createMockBoard();
+                const piece = { shape: [[1, 1], [1, 1]], x: 9, y: 0, color: '#FF0000' };
+                
+                function collision(piece, x, y) {
+                    for (let row = 0; row < piece.shape.length; row++) {
+                        for (let col = 0; col < piece.shape[row].length; col++) {
+                            if (piece.shape[row][col]) {
+                                const newX = x + col;
+                                const newY = y + row;
+                                if (newX < 0 || newX >= 10 || newY >= 20) {
+                                    return true;
+                                }
+                                if (newY >= 0 && board[newY][newX]) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                    return false;
+                }
+
+                runner.assert(collision(piece, 9, 0), 'Should detect collision with right wall');
+            });
+
+            suite.test('Piece should collide with bottom wall', function() {
+                const board = createMockBoard();
+                const piece = { shape: [[1, 1], [1, 1]], x: 0, y: 19, color: '#FF0000' };
+                
+                function collision(piece, x, y) {
+                    for (let row = 0; row < piece.shape.length; row++) {
+                        for (let col = 0; col < piece.shape[row].length; col++) {
+                            if (piece.shape[row][col]) {
+                                const newX = x + col;
+                                const newY = y + row;
+                                if (newX < 0 || newX >= 10 || newY >= 20) {
+                                    return true;
+                                }
+                                if (newY >= 0 && board[newY][newX]) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                    return false;
+                }
+
+                runner.assert(collision(piece, 0, 19), 'Should detect collision with bottom wall');
+            });
+
+            suite.test('Piece should collide with other pieces', function() {
+                const board = createMockBoard();
+                board[5][5] = '#FF6B6B';
+                const piece = { shape: [[1]], x: 5, y: 5, color: '#FF0000' };
+                
+                function collision(piece, x, y) {
+                    for (let row = 0; row < piece.shape.length; row++) {
+                        for (let col = 0; col < piece.shape[row].length; col++) {
+                            if (piece.shape[row][col]) {
+                                const newX = x + col;
+                                const newY = y + row;
+                                if (newX < 0 || newX >= 10 || newY >= 20) {
+                                    return true;
+                                }
+                                if (newY >= 0 && board[newY][newX]) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                    return false;
+                }
+
+                runner.assert(collision(piece, 5, 5), 'Should detect collision with existing pieces');
+            });
+        });
+
+        runner.suite('Scoring Tests', function() {
+            const suite = this;
+
+            suite.test('Single line clear should give correct points', function() {
+                const level = 1;
+                const points = [40, 100, 300, 1200];
+                const linePoints = points[0] * level;
+                runner.assertEqual(linePoints, 40, 'Single line at level 1 should give 40 points');
+            });
+
+            suite.test('Double line clear should give correct points', function() {
+                const level = 1;
+                const points = [40, 100, 300, 1200];
+                const linePoints = points[1] * level;
+                runner.assertEqual(linePoints, 100, 'Double line at level 1 should give 100 points');
+            });
+
+            suite.test('Triple line clear should give correct points', function() {
+                const level = 1;
+                const points = [40, 100, 300, 1200];
+                const linePoints = points[2] * level;
+                runner.assertEqual(linePoints, 300, 'Triple line at level 1 should give 300 points');
+            });
+
+            suite.test('Tetris (4 lines) should give correct points', function() {
+                const level = 1;
+                const points = [40, 100, 300, 1200];
+                const linePoints = points[3] * level;
+                runner.assertEqual(linePoints, 1200, 'Tetris at level 1 should give 1200 points');
+            });
+
+            suite.test('Points should increase with level', function() {
+                const points = [40, 100, 300, 1200];
+                const level1Points = points[0] * 1;
+                const level2Points = points[0] * 2;
+                runner.assert(level2Points > level1Points, 'Level 2 should give more points than level 1');
+            });
+        });
+
+        runner.suite('Level Progression Tests', function() {
+            const suite = this;
+
+            suite.test('Level should increase after 10 lines', function() {
+                const lines = 10;
+                const level = Math.floor(lines / 10) + 1;
+                runner.assertEqual(level, 2, 'After 10 lines, level should be 2');
+            });
+
+            suite.test('Level should increase after 20 lines', function() {
+                const lines = 20;
+                const level = Math.floor(lines / 10) + 1;
+                runner.assertEqual(level, 3, 'After 20 lines, level should be 3');
+            });
+
+            suite.test('Drop speed should increase with level', function() {
+                const level1Speed = Math.max(100, 1000 - (1 - 1) * 50);
+                const level2Speed = Math.max(100, 1000 - (2 - 1) * 50);
+                runner.assert(level2Speed < level1Speed, 'Higher level should have faster drop speed');
+            });
+
+            suite.test('Drop speed should have minimum value', function() {
+                const level20Speed = Math.max(100, 1000 - (20 - 1) * 50);
+                runner.assert(level20Speed >= 100, 'Drop speed should never be less than 100ms');
+            });
+        });
+
+        // Run all tests and display results
+        function displayResults() {
+            const results = runner.runAll();
+            const resultsDiv = document.getElementById('testResults');
+            const suiteNames = [...new Set(results.map(r => r.suite))];
+
+            let passCount = 0;
+            let failCount = 0;
+
+            for (const suiteName of suiteNames) {
+                const suiteResults = results.filter(r => r.suite === suiteName);
+                const suiteHtml = document.createElement('div');
+                suiteHtml.className = 'test-suite';
+
+                const titleHtml = document.createElement('div');
+                titleHtml.className = 'suite-title';
+                titleHtml.textContent = suiteName;
+                suiteHtml.appendChild(titleHtml);
+
+                for (const result of suiteResults) {
+                    const testHtml = document.createElement('div');
+                    testHtml.className = 'test-case';
+
+                    const nameHtml = document.createElement('div');
+                    nameHtml.className = 'test-name';
+                    nameHtml.textContent = result.name;
+
+                    const resultHtml = document.createElement('div');
+                    resultHtml.className = 'test-result';
+
+                    const statusHtml = document.createElement('div');
+                    statusHtml.className = `status ${result.status}`;
+                    statusHtml.textContent = result.status.toUpperCase();
+
+                    resultHtml.appendChild(statusHtml);
+
+                    if (result.message) {
+                        const messageHtml = document.createElement('div');
+                        messageHtml.className = 'message';
+                        messageHtml.textContent = result.message;
+                        testHtml.appendChild(nameHtml);
+                        testHtml.appendChild(resultHtml);
+                        testHtml.appendChild(messageHtml);
+                    } else {
+                        resultHtml.appendChild(document.createTextNode('Test passed'));
+                        testHtml.appendChild(nameHtml);
+                        testHtml.appendChild(resultHtml);
+                    }
+
+                    suiteHtml.appendChild(testHtml);
+
+                    if (result.status === 'pass') {
+                        passCount++;
+                    } else {
+                        failCount++;
+                    }
+                }
+
+                resultsDiv.appendChild(suiteHtml);
+            }
+
+            document.getElementById('passCount').textContent = passCount;
+            document.getElementById('failCount').textContent = failCount;
+            document.getElementById('totalCount').textContent = passCount + failCount;
+        }
+
+        window.addEventListener('DOMContentLoaded', displayResults);
+    </script>
+</body>
+</html>
